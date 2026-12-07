@@ -100,7 +100,7 @@ function App() {
             <strong>Small steps, sharp answers.</strong>
             <p>A little practice today goes a long way in your next interview.</p>
           </div>
-          <button className="profile-row" onClick={signOut} title="Sign out">
+          <button className="profile-row" onClick={() => { if (window.confirm('Are you sure you want to log out?')) signOut() }} title="Sign out">
             <span className="avatar">{user.name?.charAt(0)?.toUpperCase() || 'P'}</span>
             <span className="profile-copy"><strong>{user.name}</strong><small>{user.email}</small></span>
             <LogOut size={17} className="logout-icon" />
