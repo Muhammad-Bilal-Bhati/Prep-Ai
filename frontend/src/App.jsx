@@ -28,27 +28,35 @@ import {
 } from 'lucide-react'
 import api, { getApiError } from './api'
 
-const HISTORY_KEY = 'prep-history'
-
-function readHistory() {
-  try {
-    return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')
-  } catch {
-    return []
-  }
-}
-
 function App() {
   const [token, setToken] = useState(localStorage.getItem('prep-token'))
   const [user, setUser] = useState(() => {
     try { return JSON.parse(localStorage.getItem('prep-user') || 'null') } catch { return null }
   })
   const [view, setView] = useState('home')
-  const [history, setHistory] = useState(readHistory)
+  const [history, setHistory] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [activeInterview, setActiveInterview] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    if (!token) {
+      setHistory([])
+      return
+    }
+
+    let active = true
+    api.get('/interview/history')
+      .then(({ data }) => {
+        if (active) setHistory(data.data)
+      })
+      .catch((error) => {
+        if (active) setNotice(getApiError(error))
+      })
+
+    return () => { active = false }
+  }, [token])
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
 
   useEffect(() => {
@@ -73,9 +81,7 @@ function App() {
   }
 
   function saveReport(report) {
-    const updated = [report, ...readHistory().filter((item) => item._id !== report._id)].slice(0, 20)
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(updated))
-    setHistory(updated)
+    setHistory((current) => [report, ...current.filter((item) => item._id !== report._id)])
     setSelectedReport(report)
     setView('report')
   }

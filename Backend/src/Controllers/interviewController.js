@@ -184,4 +184,21 @@ const getInterviewReport = async (req, res) => {
     }
 };
 
-module.exports = { startInterview, submitAnswer, getInterviewReport };
+const getInterviewHistory = async (req, res) => {
+    try {
+        const interviews = await InterviewModel.find({
+            userId: req.user.id,
+            status: "completed"
+        }).sort({ updatedAt: -1 });
+
+        res.status(200).json({
+            message: "Interview history fetched successfully",
+            data: interviews
+        });
+    } catch (err) {
+        console.error("Interview history error:", err);
+        res.status(500).json({ message: "Internal Server Error" });
+    }
+};
+
+module.exports = { startInterview, submitAnswer, getInterviewReport, getInterviewHistory };
