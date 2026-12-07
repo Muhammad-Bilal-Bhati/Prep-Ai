@@ -2,6 +2,28 @@ const InterviewModel = require('../Models/interviewModel');
 const { generateQuestion, evaluateAnswer } = require("../services/aiService");
 const { redisClient } = require("../Config/redis");
 
+const popCachedQuestion = async (cacheKey) => {
+    if (!redisClient.isOpen) return null;
+
+    try {
+        return await redisClient.lPop(cacheKey);
+    } catch (error) {
+        console.error("Redis cache read failed:", error);
+        return null;
+    }
+};
+
+const cacheQuestions = async (cacheKey, questions) => {
+    if (!redisClient.isOpen || questions.length === 0) return;
+
+    try {
+        await redisClient.rPush(cacheKey, questions);
+        await redisClient.expire(cacheKey, 3600);
+    } catch (error) {
+        console.error("Redis cache write failed:", error);
+    }
+};
+
 const startInterview = async (req, res) => {
     const { techStack, difficulty, questionCount = 5 } = req.body;
 
@@ -15,12 +37,12 @@ const startInterview = async (req, res) => {
         const userId = req.user.id;
         let questionToAsk = "";
 
-        questionToAsk = await redisClient.lPop(cacheKey);
+        questionToAsk = await popCachedQuestion(cacheKey);
 
         if (questionToAsk) {
             console.log("⚡ Question fetched from Redis List! (Balti se nikala)");
         } else {
-            console.log("🐌 Redis empty. Fetching from AI...");
+            console.log("Redis unavailable or empty. Fetching questions from AI...");
 
             const aiQuestionsArray = await generateQuestion(techStack, difficultyLevel, questionCount);
 
@@ -30,12 +52,7 @@ const startInterview = async (req, res) => {
             }
 
             const remainingQuestions = aiQuestionsArray.slice(1);
-
-            if (remainingQuestions.length > 0) {
-                await redisClient.rPush(cacheKey, remainingQuestions);
-                await redisClient.expire(cacheKey, 3600);
-            }
-            console.log("📥 Remaining questions stored in Redis Pool.");
+            await cacheQuestions(cacheKey, remainingQuestions);
         }
 
         const interview = new InterviewModel({
@@ -102,10 +119,10 @@ const submitAnswer = async (req, res) => {
 
         if (interview.qaList.length < interview.totalQuestionsLimit) {
             const cacheKey = `question:${interview.techStack.toLowerCase()}-${interview.difficulty}`;
-            nextquestion = await redisClient.lPop(cacheKey);
+            nextquestion = await popCachedQuestion(cacheKey);
 
             if (!nextquestion) {
-                console.log("Redis khali thi submit ke waqt, fetching array from AI...");
+                console.log("Redis unavailable or empty during submit. Fetching a question from AI...");
                 const aiArray = await generateQuestion(interview.techStack, interview.difficulty, 1);
                 nextquestion = aiArray[0];
             } else {
