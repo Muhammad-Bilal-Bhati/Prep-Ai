@@ -49,10 +49,23 @@ function App() {
   const [activeInterview, setActiveInterview] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
+
+  useEffect(() => {
+    if (!logoutDialogOpen) return
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setLogoutDialogOpen(false)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [logoutDialogOpen])
 
   function signOut() {
     localStorage.removeItem('prep-token')
     localStorage.removeItem('prep-user')
+    setLogoutDialogOpen(false)
     setToken(null)
     setUser(null)
     setView('home')
@@ -100,7 +113,7 @@ function App() {
             <strong>Small steps, sharp answers.</strong>
             <p>A little practice today goes a long way in your next interview.</p>
           </div>
-          <button className="profile-row" onClick={() => { if (window.confirm('Are you sure you want to log out?')) signOut() }} title="Sign out">
+          <button className="profile-row" onClick={() => setLogoutDialogOpen(true)} title="Sign out">
             <span className="avatar">{user.name?.charAt(0)?.toUpperCase() || 'P'}</span>
             <span className="profile-copy"><strong>{user.name}</strong><small>{user.email}</small></span>
             <LogOut size={17} className="logout-icon" />
@@ -125,6 +138,20 @@ function App() {
         </div>
         <footer className="page-footer"><span>PrepAI</span><span>Make your next answer your best one.</span><a href="mailto:hello@prepai.local">Need a hand?</a></footer>
       </main>
+      {logoutDialogOpen && (
+        <div className="logout-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setLogoutDialogOpen(false) }}>
+          <section className="logout-dialog" role="dialog" aria-modal="true" aria-labelledby="logout-dialog-title" aria-describedby="logout-dialog-description">
+            <button className="logout-dialog-close" onClick={() => setLogoutDialogOpen(false)} aria-label="Close dialog"><X size={18} /></button>
+            <span className="logout-dialog-icon"><LogOut size={19} /></span>
+            <h2 id="logout-dialog-title">Log out?</h2>
+            <p id="logout-dialog-description">You'll need to sign in again to continue your practice.</p>
+            <div className="logout-dialog-actions">
+              <button className="logout-dialog-cancel" autoFocus onClick={() => setLogoutDialogOpen(false)}>Cancel</button>
+              <button className="logout-dialog-confirm" onClick={signOut}><LogOut size={15} /> Log out</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
