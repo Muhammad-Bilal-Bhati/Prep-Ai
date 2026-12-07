@@ -8,7 +8,8 @@ const requestOpenRouter = async (messages) => {
             Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ model: MODEL, messages })
+        body: JSON.stringify({ model: MODEL, messages }),
+        signal: AbortSignal.timeout(30000)
     });
 
     if (!response.ok) {
