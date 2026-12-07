@@ -1,5 +1,5 @@
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+const MODEL = 'nvidia/nemotron-3.5-lightning:free';
 
 const requestOpenRouter = async (messages) => {
     const response = await fetch(OPENROUTER_URL, {
@@ -8,8 +8,8 @@ const requestOpenRouter = async (messages) => {
             Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ model: MODEL, messages }),
-        signal: AbortSignal.timeout(30000)
+        body: JSON.stringify({ model: MODEL, messages, max_tokens: 500 }),
+        signal: AbortSignal.timeout(15000)
     });
 
     if (!response.ok) {
