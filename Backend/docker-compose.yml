@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # Hamara Node.js Backend
+  api:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGOURI=mongodb://mongodb:27017/prepai # Dhyan do, localhost ki jagah 'mongodb' likha hai
+      - REDIS_URI=redis://redis:6379           # localhost ki jagah 'redis' likha hai
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY} # Yeh tumhari .env se automatically utha lega
+      - JWT_SECRET=${JWT_SECRET} # Yeh tumhari .env se automatically utha lega
+    depends_on:
+      - mongodb
+      - redis
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5000/api}
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+  mongodb:
+    image: mongo:6.0
+    container_name: prepai-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:alpine
+    container_name: prepai-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  mongo_data:
