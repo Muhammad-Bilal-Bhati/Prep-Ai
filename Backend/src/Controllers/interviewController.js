@@ -36,11 +36,21 @@ const startInterview = async (req, res) => {
         const cacheKey = `question:${techStack.toLowerCase()}-${difficultyLevel}`;
         const userId = req.user.id;
         let questionToAsk = "";
+        let remainingQuestions = [];
 
         questionToAsk = await popCachedQuestion(cacheKey);
 
         if (questionToAsk) {
             console.log("⚡ Question fetched from Redis List! (Balti se nikala)");
+            const questionsNeeded = Math.max(0, questionCount - 1);
+            if (questionsNeeded > 0) {
+                remainingQuestions = await generateQuestion(
+                    techStack,
+                    difficultyLevel,
+                    questionsNeeded,
+                    [questionToAsk]
+                );
+            }
         } else {
             console.log("Redis unavailable or empty. Fetching questions from AI...");
 
@@ -51,7 +61,7 @@ const startInterview = async (req, res) => {
                 throw new Error("AI ne koi question generate nahi kiya");
             }
 
-            const remainingQuestions = aiQuestionsArray.slice(1);
+            remainingQuestions = aiQuestionsArray.slice(1);
             await cacheQuestions(cacheKey, remainingQuestions);
         }
 
@@ -60,6 +70,7 @@ const startInterview = async (req, res) => {
             techStack,
             difficulty: difficultyLevel,
             totalQuestionsLimit: questionCount,
+            pendingQuestions: remainingQuestions,
             qaList: [
                 {
                     question: questionToAsk,
@@ -118,15 +129,20 @@ const submitAnswer = async (req, res) => {
         let isCompleted = false;
 
         if (interview.qaList.length < interview.totalQuestionsLimit) {
-            const cacheKey = `question:${interview.techStack.toLowerCase()}-${interview.difficulty}`;
-            nextquestion = await popCachedQuestion(cacheKey);
+            nextquestion = interview.pendingQuestions[0];
 
             if (!nextquestion) {
-                console.log("Redis unavailable or empty during submit. Fetching a question from AI...");
-                const aiArray = await generateQuestion(interview.techStack, interview.difficulty, 1);
+                console.log("Interview question queue empty. Fetching a distinct question from AI...");
+                const seenQuestions = interview.qaList.map((qa) => qa.question);
+                const aiArray = await generateQuestion(
+                    interview.techStack,
+                    interview.difficulty,
+                    1,
+                    seenQuestions
+                );
                 nextquestion = aiArray[0];
             } else {
-                console.log("⚡ Agla sawal Redis Balti se foran mil gaya!");
+                interview.pendingQuestions = interview.pendingQuestions.slice(1);
             }
 
             interview.qaList.push({

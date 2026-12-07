@@ -24,6 +24,10 @@ const InterviewSchema = new mongoose.Schema({
             default:false
         }
     }],
+    pendingQuestions:{
+        type:[String],
+        default:[]
+    },
     totalQuestionsLimit:{
         type:Number,
         required:true,
